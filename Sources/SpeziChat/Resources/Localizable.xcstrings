@@ -285,7 +285,6 @@
         }
       }
     },
-    "Test Speech" : {},
     "Text to speech is disabled, press to enable text to speech." : {
       "localizations" : {
         "de" : {
