@@ -31,8 +31,9 @@ class TestAppUITests: XCTestCase {
         try app.textFields["Message Input Textfield"].enter(value: "User Message!", options: [.disableKeyboardDismiss])
         XCTAssert(app.buttons["Send Message"].waitForExistence(timeout: 2))
         app.buttons["Send Message"].tap()
-        XCTAssert(app.staticTexts["User Message!"].waitForExistence(timeout: 2))
-        XCTAssert(app.otherElements["Typing Indicator"].waitForExistence(timeout: 5))
+        // The test app responds after 3 seconds; check for the typing indicator before anything else to not miss it.
+        XCTAssert(app.otherElements["Typing Indicator"].waitForExistence(timeout: 2))
+        XCTAssert(app.staticTexts["User Message!"].exists)
         XCTAssert(app.otherElements["Typing Indicator"].waitForNonExistence(timeout: 9))
         XCTAssert(app.staticTexts["Assistant Message Response!"].waitForExistence(timeout: 2))
     }
