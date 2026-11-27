@@ -23,7 +23,7 @@ public import SwiftUI
 /// ```swift
 /// struct ChatTestView: View {
 ///     @State private var chat: Chat = [
-///         ChatEntity(role: .assistant, content: "Assistant Message!")
+///         ChatEntity(role: .assistant(.response), text: "Assistant Message!")
 ///     ]
 ///
 ///     var body: some View {
@@ -37,16 +37,16 @@ public import SwiftUI
 ///
 /// The ``ChatView`` provides speech-to-text (recognition) as well as text-to-speech (synthesize) capabilities out of the box via the [`SpeziSpeech`](https://github.com/StanfordSpezi/SpeziSpeech) module, facilitating seamless interaction with the content of the ``ChatView``.
 /// 
-/// Speech-to-text capabilities can be activated via the `speechToText` `Bool` parameter in ``init(_:disableInput:speechToText:exportFormat:messagePlaceholder:messagePendingAnimation:hideMessages:)``. By default, this capability is activated and therefore a small microphone button is shown next to the text input field.
+/// Speech-to-text capabilities can be activated via the `speechToText` `Bool` parameter in ``init(_:disableInput:speechToText:exportFormat:messagePlaceholder:messagePendingAnimation:messagesVisibility:)``. By default, this capability is activated and therefore a small microphone button is shown next to the text input field.
 ///
-/// Text-to-speech capabilities can be configured via the `View/speak(_:muted:)` `ViewModifier`. If present, the latest ``ChatEntity/complete`` ``ChatEntity/Role-swift.enum/assistant`` message in the ``Chat`` will be synthesized to natural language speech.
+/// Text-to-speech capabilities can be configured via the `View/speak(_:muted:)` `ViewModifier`. If present, the latest ``ChatEntity/complete`` ``ChatEntity/Role-swift.enum/assistant(_:)`` message in the ``Chat`` will be synthesized to natural language speech.
 /// In addition, the `View/speechToolbarButton(enabled:muted:)` `ViewModifier` automatically adds a toolbar `Button` to mute or unmute the speech synthesizer, if not disabled via the `enabled` parameter.
 /// The `muted` flag enables to track the state of the `Button` or adjust it from the outside.
 ///
 /// ```swift
 /// struct ChatTestView: View {
 ///     @State private var chat: Chat = [
-///         ChatEntity(role: .assistant, content: "**Assistant** Message!")
+///         ChatEntity(role: .assistant(.response), text: "**Assistant** Message!")
 ///     ]
 ///     @State private var muted = false
 ///
@@ -156,7 +156,7 @@ public struct ChatView: View {
             insets: EdgeInsets(
                 top: insets.top,
                 leading: insets.leading,
-                bottom: insets.bottom + 8, // TODO???
+                bottom: insets.bottom + 8, // small gap between the last message and the input field
                 trailing: insets.trailing
             ),
             messagesVisibility: messagesVisibility,
@@ -216,7 +216,7 @@ public struct ChatView: View {
     ///   - exportFormat: If specified, enables the export of the ``Chat`` displayed in the ``ChatView`` via a share sheet in various formats defined in ``ChatView/ChatExportFormat``.
     ///   - messagePlaceholder: Placeholder text that should be added in the input field.
     ///   - messagePendingAnimation: Parameter to control whether a chat bubble animation is shown.
-    ///   - hideMessages: Types of ``ChatEntity/Role-swift.enum/hidden(type:)`` messages that should be hidden from the user.
+    ///   - messagesVisibility: Which kinds of messages (hidden messages, tool calls, thinking) should be displayed.
     public init(
         _ chat: Binding<Chat>,
         disableInput: Bool = false,

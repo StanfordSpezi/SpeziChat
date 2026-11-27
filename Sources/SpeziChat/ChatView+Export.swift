@@ -138,8 +138,7 @@ private struct PDFExportChatView: View {
     var body: some View {
         // The SwiftUI `ImageRenderer` doesn't support SwiftUI `List`s
         VStack(spacing: 8) {
-            ForEach(chat, id: \.self) { chatEntity in
-                // TODO skip empty messages here?
+            ForEach(chat.filter { !$0.content.isEmpty }, id: \.self) { chatEntity in
                 PDFExportChatMessageView(message: chatEntity)
             }
             Spacer()

@@ -89,8 +89,9 @@ struct MessageInputView: View {
     private var controls: some View {
         HStack {
             Spacer()
-            // TODO only sjow tjos cpnditionlly? (or have it append to the already entered text?)
-            microphoneButton
+            if speechToText && speechRecognizer.isAvailable {
+                microphoneButton
+            }
             sendButton
         }
     }
@@ -169,12 +170,15 @@ struct MessageInputView: View {
             speechRecognizer.stop()
             return
         }
+        // Dictated text is appended to any text the user already typed.
+        let existingMessage = message
         Task {
             for try await result in speechRecognizer.start() {
                 if result.bestTranscription.formattedString.contains("send") {
                     sendMessageButtonPressed()
                 } else {
-                    message = result.bestTranscription.formattedString
+                    let transcription = result.bestTranscription.formattedString
+                    message = existingMessage.isEmpty ? transcription : "\(existingMessage) \(transcription)"
                 }
             }
         }

@@ -14,15 +14,15 @@ public import SwiftUI
 /// The `View` automatically scrolls down to the newest message that is added to the passed ``Chat`` SwiftUI `Binding`.
 ///
 /// Depending on the parameters, ``ChatEntity``s with certain ``ChatEntity/Role``s are hidden from the `View`.
-/// The ``MessagesView`` is shifted from the bottom by a configurable parameter which is important for input fields, e.g., ``MessageInputView``.
+/// The content of the ``MessagesView`` can be inset via the `insets` parameter, e.g., to make room for an input field.
 ///
 /// ### Usage
 ///
 /// ```swift
 /// struct MessagesViewTestView: View {
 ///     @State private var chat: Chat = [
-///         ChatEntity(role: .user, content: "User Message!"),
-///         ChatEntity(role: .assistant, content: "Assistant Message!")
+///         ChatEntity(role: .user, text: "User Message!"),
+///         ChatEntity(role: .assistant(.response), text: "Assistant Message!")
 ///     ]
 ///
 ///     var body: some View {
@@ -34,8 +34,8 @@ public import SwiftUI
 /// ## Topics
 ///
 /// ### Initializers
-/// - ``init(_:insets:hideMessages:typingIndicator:)-(Binding<Chat>,_,_,_)``
-/// - ``init(_:insets:hideMessages:typingIndicator:)-(Chat,_,_,_)``
+/// - ``init(_:insets:messagesVisibility:typingIndicator:)-(Binding<Chat>,_,_,_)``
+/// - ``init(_:insets:messagesVisibility:typingIndicator:)-(Chat,_,_,_)``
 public struct MessagesView: View {
     /// Represents a configuration used in the initializer of ``MessagesView`` to specify when to display an animation indicating a pending message from a chat participant.
     ///
@@ -48,6 +48,7 @@ public struct MessagesView: View {
         case manual(shouldDisplay: Bool)
     }
     
+    /// Configures which kinds of messages are displayed in a ``MessagesView`` or ``ChatView``.
     public struct MessagesVisibility {
         /// Indicates which types of ``ChatEntity/Role-swift.enum/hidden(type:)`` message roles should be hidden from the chat.
         public enum HiddenMessages: Equatable {
@@ -62,6 +63,7 @@ public struct MessagesView: View {
             }
         }
         
+        /// Hides all ``ChatEntity/Role-swift.enum/hidden(type:)`` messages as well as tool calls and tool responses, and shows thinking messages.
         public static var `default`: Self {
             .init(hiddenMessages: .all, functionCalls: .hidden)
         }
@@ -70,6 +72,10 @@ public struct MessagesView: View {
         let functionCalls: Visibility
         let thinking: Visibility
         
+        /// - Parameters:
+        ///   - hiddenMessages: Which ``ChatEntity/Role-swift.enum/hidden(type:)`` messages should be hidden.
+        ///   - functionCalls: Visibility of ``ChatEntity/Role-swift.enum/assistant(_:)`` tool call and tool response messages.
+        ///   - thinking: Visibility of ``ChatEntity/Role-swift.enum/assistant(_:)`` thinking messages.
         public init(
             hiddenMessages: HiddenMessages,
             functionCalls: Visibility = .automatic,
@@ -135,9 +141,10 @@ public struct MessagesView: View {
             #if !os(visionOS)
             .scrollDismissesKeyboard(.interactively)
             #endif
-            // TODO for some reason the view initially is scrolled a bit too far, and the first user interaction makes it jump into place.
-            // FIX!!!! SOMEHOW!!!!!
-            .defaultScrollAnchor(.bottom)
+            // Short chats are aligned to the top; longer chats start scrolled to (and stay at) the newest message.
+            .defaultScrollAnchor(.top, for: .alignment)
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
         }
     }
     
@@ -145,7 +152,7 @@ public struct MessagesView: View {
     /// Creates a `MessagesView` displaying an interactive conversation flow.
     ///
     /// - parameter chat: The chat messages that should be displayed.
-    /// - parameter hideMessages: Types of ``ChatEntity/Role-swift.enum/hidden(type:)`` messages that should be hidden from the user.
+    /// - parameter messagesVisibility: Which kinds of messages (hidden messages, tool calls, thinking) should be displayed.
     /// - parameter insets: `EdgeInsets` that should be applied within the view
     /// - parameter typingIndicator: Indicates whether a  "three dots" animation should be automatically or manually shown; default value of `nil` will result in no indicator being shown under any condition.
     public init(
@@ -163,7 +170,7 @@ public struct MessagesView: View {
     /// Creates a `MessagesView` displaying a static conversation flow.
     ///
     /// - parameter chat: The chat messages that should be displayed.
-    /// - parameter hideMessages: Types of ``ChatEntity/Role-swift.enum/hidden(type:)`` messages that should be hidden from the user.
+    /// - parameter messagesVisibility: Which kinds of messages (hidden messages, tool calls, thinking) should be displayed.
     /// - parameter insets: `EdgeInsets` that should be applied within the view
     /// - parameter typingIndicator: Indicates whether a  "three dots" animation should be automatically or manually shown; default value of `nil` will result in no indicator being shown under any condition.
     public init(
@@ -197,7 +204,6 @@ public struct MessagesView: View {
             if shouldDisplayTypingIndicator {
                 TypingIndicator()
             }
-            // TODO need to have a spacer here to push things up when the chat is very short
             Spacer()
                 .frame(height: insets.bottom)
                 .id(MessagesView.bottomSpacerIdentifier)
@@ -219,14 +225,20 @@ public struct MessagesView: View {
     
     private func shouldHide(_ message: ChatEntity) -> Bool {
         switch message.role {
-        case .user, .assistant(.response), .assistant(.toolCall), .assistant(.toolResponse):
+        case .user, .assistant(.response):
             false
+        case .assistant(.toolCall), .assistant(.toolResponse):
+            switch messagesVisibility.functionCalls {
+            case .automatic, .visible:
+                false
+            case .hidden:
+                true
+            }
         case .assistant(.thinking):
             switch messagesVisibility.thinking {
             case .automatic, .visible:
-                // We only show thinking messages while the operation is still active.
-                // Once it completes, the chat entity is no longer displayed.
-                false // message.complete
+                // While in progress, thinking messages show a live timer; once complete, they show the total thinking duration.
+                false
             case .hidden:
                 true
             }
