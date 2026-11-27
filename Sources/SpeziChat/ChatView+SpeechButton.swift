@@ -54,7 +54,7 @@ extension View {
     /// ```swift
     /// struct ChatTestView: View {
     ///     @State private var chat: Chat = [
-    ///         ChatEntity(role: .assistant, content: "**Assistant** Message!")
+    ///         ChatEntity(role: .assistant(.response), text: "**Assistant** Message!")
     ///     ]
     ///     @State private var muted = true
     ///

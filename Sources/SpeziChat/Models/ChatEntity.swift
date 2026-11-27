@@ -12,14 +12,13 @@ public import Foundation
 /// Represents the basic building block of a Spezi ``Chat``.
 ///
 /// A ``ChatEntity`` can be thought of as a single message entity within a ``Chat``
-/// It consists of a ``ChatEntity/Role``, a unique identifier, a timestamp in the form of a `Date` as well as an `String`-based ``ChatEntity/content`` property which can contain Markdown-formatted text.
+/// It consists of a ``ChatEntity/Role``, a unique identifier, a timestamp in the form of a `Date` as well as its ``ChatEntity/content``, e.g., text which can contain Markdown formatting.
 /// Furthermore, the ``ChatEntity/complete`` flag indicates if the current state of the ``ChatEntity`` is final and the content will not be updated anymore.
 ///
 /// ## Topics
 ///
 /// ### Initializers
 /// - ``init(role:text:complete:id:date:)``
-/// - ``init(role:image:complete:id:date:)``
 /// - ``init(role:content:complete:id:date:)``
 public struct ChatEntity: Hashable, Identifiable, Codable, Sendable {
     /// Indicates which ``ChatEntity/Role`` is associated with a ``ChatEntity``.
@@ -103,7 +102,7 @@ extension ChatEntity {
     ///
     /// - Parameters:
     ///    - role: ``ChatEntity/Role`` associated with the ``ChatEntity``.
-    ///    - content: `String`-based content of the ``ChatEntity``. Can contain Markdown-formatted text.
+    ///    - text: `String`-based content of the ``ChatEntity``. Can contain Markdown-formatted text.
     ///    - complete: Indicates if the content of the ``ChatEntity`` is complete and will not receive any additional content. Defaults to `true`.
     ///    - id: Unique identifier of the ``ChatEntity``, defaults to a randomly assigned id.
     ///    - date: Timestamp on when the ``ChatEntity`` was originally created, defaults to the current time.

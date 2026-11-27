@@ -17,7 +17,7 @@ import SwiftUI
 /// struct ChatView: View {
 ///     var body: some View {
 ///         VStack {
-///             MessageView(ChatEntity(role: .user, content: "User Message!"))
+///             MessageView(ChatEntity(role: .user, text: "User Message!"))
 ///             TypingIndicator()
 ///         }
 ///     }
