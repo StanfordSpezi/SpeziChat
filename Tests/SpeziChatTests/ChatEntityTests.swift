@@ -27,6 +27,20 @@ struct ChatEntityTests {
         #expect(decoded == entity)
     }
 
+    @Test(arguments: [
+        (#"{"user":{}}"#, ChatEntity.Role.user),
+        (#"{"assistant":{}}"#, .assistant(.response)),
+        (#"{"assistantToolCall":{}}"#, .assistant(.toolCall)),
+        (#"{"assistantToolResponse":{}}"#, .assistant(.toolResponse)),
+        (#"{"hidden":{"type":{"name":"unknown"}}}"#, .hidden(type: .unknown))
+    ])
+    func decodesLegacyFormat(encodedRole: String, expectedRole: ChatEntity.Role) throws {
+        let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"role":\#(encodedRole),"content":"Legacy **Message**","complete":true}"#
+        let decoded = try JSONDecoder().decode(ChatEntity.self, from: Data(json.utf8))
+        #expect(decoded.role == expectedRole)
+        #expect(decoded.content == .text("Legacy **Message**"))
+    }
+
     @Test
     func plainTextRemovesInlineMarkdown() {
         #expect(ChatEntity.Content.text("**Assistant** Message with `code`!").plainText == "Assistant Message with code!")
