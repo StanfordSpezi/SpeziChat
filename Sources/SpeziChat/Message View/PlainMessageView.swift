@@ -7,7 +7,6 @@
 //
 
 import SwiftUI
-import Textual
 
 
 /// Displays the contents of a ``ChatEntity``, without applying any styling based on the context and role of the message..
@@ -23,22 +22,6 @@ struct PlainMessageView: View {
     
     init(_ message: ChatEntity) {
         self.message = message
-    }
-}
-
-
-extension PlainMessageView {
-    struct MarkdownView: View { // TODO move elsewhere!
-        let text: String
-        
-        var body: some View {
-            StructuredText(markdown: text)
-                .textual.inlineStyle(
-                    InlineStyle.gitHub
-                        .code(.monospaced, .fontScale(0.85), .backgroundColor(.clear))
-                )
-                .textual.structuredTextStyle(.gitHub)
-        }
     }
 }
 

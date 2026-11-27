@@ -10,6 +10,9 @@ import SwiftUI
 
 /// Provides styling for the visualization of a textual ``ChatEntity`` within the ``ChatView``.
 struct MessageStyleModifier: ViewModifier {
+    nonisolated static let cornerRadius: CGFloat = 16
+    nonisolated static let outerHorizontalPadding: CGFloat = 4
+
     private let chatAlignment: ChatEntity.Alignment
     private let backgroundColorUserChat: Color
 
@@ -53,7 +56,7 @@ struct MessageStyleModifier: ViewModifier {
             .padding(.vertical, 8)
             .foregroundColor(foregroundColor)
             .background(backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
             .overlay(
                 Image(systemName: "arrowtriangle.left.fill")
                     .accessibilityHidden(true)
@@ -62,7 +65,7 @@ struct MessageStyleModifier: ViewModifier {
                     .offset(x: arrowAlignment),
                 alignment: overlayAlignment
             )
-            .padding(.horizontal, 4)
+            .padding(.horizontal, Self.outerHorizontalPadding)
     }
 }
 
@@ -77,7 +80,6 @@ extension View {
     /// ### Usage
     ///
     /// A minimal example can be found below.
-    /// See the ``MessageView`` for a more complete example.
     ///
     /// ```swift
     /// struct ChatMessageView: View {

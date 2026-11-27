@@ -9,7 +9,6 @@
 import SpeziFoundation
 import SpeziViews
 import SwiftUI
-import Textual
 
 
 struct AssistantThinking: View {
@@ -26,7 +25,13 @@ struct AssistantThinking: View {
             } label: {
                 content(startDate: startDate, endDate: endDate)
             }
-            // TODO disable if no thoughts! (also, dismiss should thoughts become empty!)
+            // Once thinking has completed, there is nothing to show if the model didn't expose any thoughts.
+            .disabled(!hasThoughtsToShow)
+            .onChange(of: hasThoughtsToShow) { _, hasThoughtsToShow in
+                if !hasThoughtsToShow {
+                    isShowingSheet = false
+                }
+            }
             .foregroundStyle(.secondary)
             .sheet(isPresented: $isShowingSheet) {
                 switch message.content {
@@ -39,6 +44,11 @@ struct AssistantThinking: View {
         default:
             EmptyView()
         }
+    }
+    
+    /// While thinking is in progress the sheet shows a placeholder; once complete, it requires actual thoughts.
+    private var hasThoughtsToShow: Bool {
+        !message.complete || !message.content.isEmpty
     }
     
     init(_ message: ChatEntity) {
@@ -72,7 +82,7 @@ struct AssistantThinking: View {
         NavigationStack {
             ScrollView {
                 if !content.isEmpty {
-                    PlainMessageView.MarkdownView(text: content)
+                    MarkdownView(text: content)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal)
                 } else {

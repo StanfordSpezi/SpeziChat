@@ -55,6 +55,7 @@ private struct UserMessageView: View {
     var body: some View {
         PlainMessageView(message)
             .chatMessageStyle(alignment: .trailing)
+            .messageActions(for: message)
     }
     
     init(_ message: ChatEntity) {
@@ -72,13 +73,14 @@ private struct AssistantMessageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             PlainMessageView(message)
+                .messageActions(for: message, previewShape: RoundedRectangle(cornerRadius: 8))
             actions
         }
         .padding(.bottom)
     }
     
     private var actions: some View {
-        HStack { // swiftlint:disable:this closure_body_length
+        HStack {
             makeAction(LocalizedStringResource("Copy", bundle: .module), symbolName: "document.on.document") {
                 message.content.copyToPasteboard()
             }
@@ -89,8 +91,14 @@ private struct AssistantMessageView: View {
                 }
             }
             .shareSheet(item: $shareSheetInput)
-            makeAction(LocalizedStringResource("Speak", bundle: .module), symbolName: "speaker.wave.2") {
-                // TODO speak!
+            if MessageSpeechOutput.isSpeaking {
+                makeAction(LocalizedStringResource("Stop Speaking", bundle: .module), symbolName: "speaker.slash") {
+                    MessageSpeechOutput.stop()
+                }
+            } else {
+                makeAction(LocalizedStringResource("Speak", bundle: .module), symbolName: "speaker.wave.2") {
+                    MessageSpeechOutput.speak(message)
+                }
             }
         }
     }
