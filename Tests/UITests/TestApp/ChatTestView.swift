@@ -13,22 +13,28 @@ import SwiftUI
 
 
 struct ChatTestView: View {
-    @State private var chat: Chat = [
-        ChatEntity(role: .assistant(.response), text: "**Assistant** Message!"),
-        ChatEntity(role: .user, text: "Can you tell me a short story?"),
-        .shortStoryResponse,
-        ChatEntity(role: .user, text: "Write me a `fib` function, in Rust"),
-        .fibResponse,
-        ChatEntity(role: .user, text: "Give me an overview of the weather around the world"),
-        .weatherResponse
-    ]
+    @State private var chat: Chat = ProcessInfo.processInfo.arguments.contains("--testMode")
+        ? [
+            ChatEntity(role: .hidden(type: .unknown), text: "Hidden Message!"),
+            ChatEntity(role: .assistant(.response), text: "**Assistant** Message!")
+        ]
+        : [
+            ChatEntity(role: .assistant(.response), text: "**Assistant** Message!"),
+            ChatEntity(role: .user, text: "Can you tell me a short story?"),
+            .shortStoryResponse,
+            ChatEntity(role: .user, text: "Write me a `fib` function, in Rust"),
+            .fibResponse,
+            ChatEntity(role: .user, text: "Give me an overview of the weather around the world"),
+            .weatherResponse
+        ]
     @State private var muted = true
     
     var body: some View {
         ChatView(
             $chat,
             exportFormat: .pdf,
-            messagePendingAnimation: .automatic
+            messagePendingAnimation: .automatic,
+            messagesVisibility: .init(hiddenMessages: .all, functionCalls: .visible)
         )
         .speak(chat, muted: muted)
         .speechToolbarButton(muted: $muted)
@@ -59,11 +65,11 @@ struct ChatTestView: View {
             chat.append(.weatherResponse)
         } else if message.localizedCaseInsensitiveContains("fib") {
             chat.append(.fibResponse)
-        } else if message.localizedCaseInsensitiveContains("image") {
-//            chat.append(.imageResponse)
         } else if message.localizedCaseInsensitiveContains("story") {
-            chat.append(.init(role: .assistant(.thinking), text: "", complete: false))
+            let startDate = Date.now
+            chat.append(.init(role: .assistant(.thinking(startDate: startDate, endDate: nil)), text: "", complete: false))
             try await Task.sleep(for: .seconds(2.7))
+            chat[chat.endIndex - 1].role = .assistant(.thinking(startDate: startDate, endDate: .now))
             chat[chat.endIndex - 1].complete = true
             try await Task.sleep(for: .seconds(1))
             chat.append(.shortStoryResponse)
@@ -122,14 +128,6 @@ extension ChatEntity {
             Tokyo's weather data returned an error — you may want to check a weather service directly for that one.
             """)
     }
-    
-//    fileprivate static var imageResponse: Self {
-//        guard let url = Bundle.main.url(forResource: "PM5544", withExtension: "png"),
-//              let image = PlatformImage(contentsOfFile: url.path) else {
-//            return Self(role: .assistant, text: "Unable to find image")
-//        }
-//        return Self(role: .assistant(.response), image: image)
-//    }
 }
 
 
