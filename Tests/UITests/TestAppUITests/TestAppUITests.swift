@@ -79,7 +79,13 @@ class TestAppUITests: XCTestCase {
             XCTAssert(app.staticTexts["Save to Files"].waitForExistence(timeout: 10))
             sleep(1) // we need to wait a little, since the check above will already resolve while the button is still being
             // animated into position. if we tap too early it'll sometimes miss.
-            app.staticTexts["Save to Files"].tap()
+            // On iPad the share sheet is a small popover, and "Save to Files" can be outside its visible area.
+            let saveToFiles = app.cells["Save to Files"]
+            if !saveToFiles.isHittable {
+                app.otherElements["shareSheet.activity.contentView"].swipeUp()
+                sleep(1)
+            }
+            saveToFiles.tap()
             #endif
 
             sleep(3)
