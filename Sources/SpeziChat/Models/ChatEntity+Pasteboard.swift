@@ -7,29 +7,44 @@
 //
 
 import Foundation
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
+private import SwiftUI
 
 
-extension ChatEntity {
-    /// The content of the ``ChatEntity`` with all Markdown formatting removed, e.g., for speech output.
-    var plainTextContent: String {
-        String(attributedContent.characters)
+extension ChatEntity.Content {
+    /// Whether the content contains no visible text.
+    var isEmpty: Bool {
+        switch self {
+        case .text(let text):
+            text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
     }
 
 
-    /// Copies the (Markdown) content of the ``ChatEntity`` to the system pasteboard.
+    /// The content with all inline Markdown formatting removed, e.g., for speech output.
+    var plainText: String {
+        switch self {
+        case .text(let text):
+            let options = AttributedString.MarkdownParsingOptions(
+                interpretedSyntax: .inlineOnlyPreservingWhitespace,
+                failurePolicy: .returnPartiallyParsedIfPossible
+            )
+            return (try? AttributedString(markdown: text, options: options)).map { String($0.characters) } ?? text
+        }
+    }
+
+
+    /// Copies the (Markdown) content to the system pasteboard.
     @MainActor
     func copyToPasteboard() {
-        #if canImport(UIKit)
-        UIPasteboard.general.string = content
-        #elseif canImport(AppKit)
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(content, forType: .string)
-        #endif
+        switch self {
+        case .text(let text):
+            #if canImport(UIKit)
+            UIPasteboard.general.string = text
+            #elseif canImport(AppKit)
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+            #endif
+        }
     }
 }

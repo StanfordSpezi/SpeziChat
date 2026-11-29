@@ -58,22 +58,24 @@ These entries are mandatory for apps that utilize microphone and speech recognit
 ## Usage
 
 The underlying data model of ``SpeziChat`` is a ``Chat``. It represents the content of a typical text-based chat between user and system(s). A ``Chat`` is nothing more than an ordered array of ``ChatEntity``s which contain the content of the individual messages.
-A ``ChatEntity`` consists of a ``ChatEntity/Role-swift.enum``, a timestamp as well as an `String`-based content which can contain Markdown-formatted text. In addition, a flag indicates if the `ChatEntity` is complete and no further content will be added.
+A ``ChatEntity`` consists of a ``ChatEntity/Role-swift.enum``, a timestamp, as well as its ``ChatEntity/Content-swift.enum``, e.g., text which can contain Markdown formatting. In addition, a flag indicates if the `ChatEntity` is complete and no further content will be added.
 
-> Tip: The ``ChatEntity`` is able to store Markdown-based content which in turn is rendered as styled text in the ``ChatView``, ``MessagesView``, and ``MessageView``.
+Assistant messages are further distinguished by their ``ChatEntity/Role-swift.enum/AssistantMessageKind``: regular responses, tool calls and tool responses, and thinking (reasoning) steps.
+
+> Tip: The ``ChatEntity`` is able to store Markdown-based content which in turn is rendered as styled text in the ``ChatView`` and ``MessagesView``.
 
 ### Chat View
 
-The ``ChatView`` provides a basic reusable chat view which includes a message input field. The input can be either typed out via the iOS keyboard or provided as voice input and transcribed into written text. It accepts an additional `messagePendingAnimation` parameter to control whether a chat bubble animation is shown for a message that is currently being composed. By default, `messagePendingAnimation` has a value of `nil` and does not show.
+The ``ChatView`` provides a basic reusable chat view which includes a message input field. The input can be either typed out via the keyboard or provided as voice input and transcribed into written text. It accepts an additional `messagePendingAnimation` parameter to control whether a typing indicator is shown for a message that is currently being composed. By default, `messagePendingAnimation` has a value of `nil` and does not show.
 In addition, the ``ChatView`` provides functionality to export the visualized ``Chat`` as a PDF document, JSON representation, or textual UTF-8 file (see ``ChatView/ChatExportFormat``) via a Share Sheet (or Activity View).
 
 ```swift
 struct ChatTestView: View {
     @State private var chat: Chat = [
-        ChatEntity(role: .assistant, content: "Assistant Message!")
+        ChatEntity(role: .assistant(.response), text: "Assistant Message!")
     ]
 
-    
+
     var body: some View {
         ChatView($chat, exportFormat: .pdf)
             .navigationTitle("SpeziChat")
@@ -81,67 +83,28 @@ struct ChatTestView: View {
 }
 ```
 
+Use the `View/chatViewInsets(_:)` modifier instead of padding to add insets to a ``ChatView``; this keeps the messages scrolling underneath the navigation bar and the input field.
+
+Users can long-press (or right-click on macOS) a message to copy it, select parts of its text, or have it read aloud. Assistant responses additionally show a row of copy, share, and speak buttons.
+
 - Tip: The ``ChatView`` provides speech-to-text (recognition) as well as text-to-speech (synthesize) accessibility capabilities out-of-the-box via the [`SpeziSpeech`](https://github.com/StanfordSpezi/SpeziSpeech) module, facilitating seamless interaction with the content of the ``ChatView``.
 
 ### Messages View
 
-The ``MessagesView`` displays a ``Chat`` containing multiple ``ChatEntity``s with different ``ChatEntity/Role``s in a typical chat-like fashion.
+The ``MessagesView`` displays a ``Chat`` containing multiple ``ChatEntity``s with different ``ChatEntity/Role-swift.enum``s in a typical chat-like fashion.
 The `View` automatically scrolls down to the newest message that is added to the passed ``Chat`` SwiftUI `Binding`.
-The `typingIndicator` parameter controls when a typing indicator is shown onscreen for incoming messages to `Chat`.
+The `typingIndicator` parameter controls when a typing indicator is shown onscreen for incoming messages to `Chat`, and ``MessagesView/MessagesVisibility`` controls which kinds of messages (hidden messages, tool calls, thinking) are displayed.
 
 ```swift
 struct MessagesViewTestView: View {
     @State private var chat: Chat = [
-        ChatEntity(role: .user, content: "User Message!"),
-        ChatEntity(role: .assistant, content: "Assistant Message!")
+        ChatEntity(role: .user, text: "User Message!"),
+        ChatEntity(role: .assistant(.response), text: "Assistant Message!")
     ]
 
-    
+
     var body: some View {
         MessagesView($chat)
-    }
-}
-```
-
-### Message View
-
-The ``MessageView`` is a reusable SwiftUI `View` to display the contents of a ``ChatEntity`` within a typical chat message bubble. This bubble is properly aligned according to the associated ``ChatEntity/Role``.
-
-```swift
-struct MessageViewTestView: View {
-    var body: some View {
-        VStack {
-            MessageView(ChatEntity(role: .user, content: "User Message!"))
-            MessageView(ChatEntity(role: .assistant, content: "Assistant Message!"))
-            MessageView(ChatEntity(role: .hidden(type: .unknown), content: "System Message (hidden)!"))
-        }
-            .padding()
-    }
-}
-```
-
-### MessageInput View
-
-The ``MessageInputView`` is a reusable SwiftUI `View` to handle text-based or speech-based user input. The provided message is attached to the passed ``Chat`` via a SwiftUI `Binding`.
-
-```swift
-struct MessageInputTestView: View {
-    @State private var chat: Chat = []
-    @State private var disableInput = false
-    
-    
-    var body: some View {
-        VStack {
-            Spacer()
-            MessageInputView($chat, messagePlaceholder: "TestMessage")
-                .disabled(disableInput)
-                /// Get the height of the `MessageInputView` via a SwiftUI `PreferenceKey`
-                /// Indicates the height of the input message field, necessary for properly shifting other view content.
-                .onPreferenceChange(MessageInputViewHeightKey.self) { newValue in
-                    let messageInputHeight: CGFloat = newValue
-                    // ...
-                }
-        }
     }
 }
 ```
@@ -152,16 +115,12 @@ struct MessageInputTestView: View {
 
 - ``ChatView``
 - ``MessagesView``
-- ``MessageView``
+- ``MessagesView/MessagesVisibility``
 
 ### Message models
 
 - ``Chat``
 - ``ChatEntity``
 - ``ChatEntity/Role-swift.enum``
+- ``ChatEntity/Content-swift.enum``
 - ``ChatEntity/HiddenMessageType``
-
-### User input
-
-- ``MessageInputView``
-- ``MessageInputViewHeightKey``

@@ -31,8 +31,9 @@ class TestAppUITests: XCTestCase {
         try app.textFields["Message Input Textfield"].enter(value: "User Message!", options: [.disableKeyboardDismiss])
         XCTAssert(app.buttons["Send Message"].waitForExistence(timeout: 2))
         app.buttons["Send Message"].tap()
-        XCTAssert(app.staticTexts["User Message!"].waitForExistence(timeout: 2))
+        // The test app responds after 3 seconds; check for the typing indicator before anything else to not miss it.
         XCTAssert(app.otherElements["Typing Indicator"].waitForExistence(timeout: 2))
+        XCTAssert(app.staticTexts["User Message!"].exists)
         XCTAssert(app.otherElements["Typing Indicator"].waitForNonExistence(timeout: 9))
         XCTAssert(app.staticTexts["Assistant Message Response!"].waitForExistence(timeout: 2))
     }
@@ -78,7 +79,13 @@ class TestAppUITests: XCTestCase {
             XCTAssert(app.staticTexts["Save to Files"].waitForExistence(timeout: 10))
             sleep(1) // we need to wait a little, since the check above will already resolve while the button is still being
             // animated into position. if we tap too early it'll sometimes miss.
-            app.staticTexts["Save to Files"].tap()
+            // On iPad the share sheet is a small popover, and "Save to Files" can be outside its visible area.
+            let saveToFiles = app.cells["Save to Files"]
+            if !saveToFiles.isHittable {
+                app.otherElements["shareSheet.activity.contentView"].swipeUp()
+                sleep(1)
+            }
+            saveToFiles.tap()
             #endif
 
             sleep(3)
@@ -178,9 +185,9 @@ class TestAppUITests: XCTestCase {
 
         // Context menu offers copy, select, and speak actions
         app.staticTexts["Assistant Message!"].press(forDuration: 1)
-        XCTAssert(app.buttons["Copy"].waitForExistence(timeout: 2))
-        XCTAssert(app.buttons["Speak"].exists)
-        XCTAssert(app.buttons["Select Text"].exists)
+        XCTAssert(app.buttons["Select Text"].waitForExistence(timeout: 2))
+        XCTAssertEqual(app.buttons.matching(identifier: "Copy").count, 2) // action row + context menu
+        XCTAssertEqual(app.buttons.matching(identifier: "Speak").count, 2)
 
         // Select Text opens a sheet with the message content, which can be copied
         app.buttons["Select Text"].tap()
@@ -189,12 +196,6 @@ class TestAppUITests: XCTestCase {
         app.navigationBars["Select Text"].buttons["Copy"].tap()
         XCTAssert(app.navigationBars["Select Text"].waitForNonExistence(timeout: 2))
 
-        // Copy action from the context menu dismisses the menu
-        app.staticTexts["Assistant Message!"].press(forDuration: 1)
-        XCTAssert(app.buttons["Copy"].waitForExistence(timeout: 2))
-        app.buttons["Copy"].tap()
-        XCTAssert(app.buttons["Copy"].waitForNonExistence(timeout: 2))
-
         // Copied content can be pasted into the message input
         let textField = app.textFields["Message Input Textfield"]
         textField.tap()
@@ -202,6 +203,56 @@ class TestAppUITests: XCTestCase {
         XCTAssert(app.menuItems["Paste"].waitForExistence(timeout: 2))
         app.menuItems["Paste"].tap()
         XCTAssertEqual(textField.value as? String, "**Assistant** Message!")
+
+        // User messages offer the same context menu
+        XCTAssert(app.buttons["Send Message"].waitForExistence(timeout: 2))
+        app.buttons["Send Message"].tap()
+        XCTAssert(app.staticTexts["Assistant Message!"].waitForExistence(timeout: 2))
+        let userMessage = app.staticTexts.matching(identifier: "Assistant Message!").element(boundBy: 1)
+        XCTAssert(userMessage.waitForExistence(timeout: 2))
+        userMessage.press(forDuration: 1)
+        XCTAssert(app.buttons["Select Text"].waitForExistence(timeout: 2))
+    }
+
+    func testMessageActionRow() throws {
+        let app = XCUIApplication()
+
+        XCTAssert(app.staticTexts["Assistant Message!"].waitForExistence(timeout: 2))
+
+        // Copy from the action row below the assistant message
+        XCTAssert(app.buttons["Copy"].waitForExistence(timeout: 2))
+        app.buttons["Copy"].tap()
+
+        // Speak toggles to "Stop Speaking" while the message is spoken
+        XCTAssert(app.buttons["Speak"].exists)
+        app.buttons["Speak"].tap()
+        XCTAssert(app.buttons["Stop Speaking"].waitForExistence(timeout: 5))
+        app.buttons["Stop Speaking"].tap()
+        XCTAssert(app.buttons["Speak"].waitForExistence(timeout: 5))
+
+        // Share presents the share sheet
+        XCTAssert(app.buttons["Share"].exists)
+    }
+
+    func testThinking() throws {
+        let app = XCUIApplication()
+
+        XCTAssert(app.staticTexts["Assistant Message!"].waitForExistence(timeout: 2))
+
+        try app.textFields["Message Input Textfield"].enter(value: "Tell me a story", options: [.disableKeyboardDismiss])
+        XCTAssert(app.buttons["Send Message"].waitForExistence(timeout: 2))
+        app.buttons["Send Message"].tap()
+
+        let thinking = NSPredicate(format: "label BEGINSWITH %@", "Thinking…")
+        XCTAssert(app.buttons.matching(thinking).firstMatch.waitForExistence(timeout: 6))
+
+        // Once complete, the (empty) thoughts can no longer be opened
+        let thought = NSPredicate(format: "label BEGINSWITH %@", "Thought for")
+        let thoughtButton = app.buttons.matching(thought).firstMatch
+        XCTAssert(thoughtButton.waitForExistence(timeout: 6))
+        XCTAssertFalse(thoughtButton.isEnabled)
+
+        XCTAssert(app.staticTexts["The Last Cartographer"].waitForExistence(timeout: 5))
     }
 
     func testFunctionCallAndResponse() throws {

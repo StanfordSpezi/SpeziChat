@@ -80,7 +80,6 @@ extension View {
     /// ### Usage
     ///
     /// A minimal example can be found below.
-    /// See the ``MessageView`` for a more complete example.
     ///
     /// ```swift
     /// struct ChatMessageView: View {
