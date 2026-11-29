@@ -65,6 +65,15 @@ struct ChatTestView: View {
             chat.append(.weatherResponse)
         } else if message.localizedCaseInsensitiveContains("fib") {
             chat.append(.fibResponse)
+        } else if message.localizedCaseInsensitiveContains("think") {
+            let startDate = Date.now
+            chat.append(.init(role: .assistant(.thinking(startDate: startDate, endDate: nil)), text: "", complete: false))
+            try await Task.sleep(for: .seconds(5))
+            chat[chat.endIndex - 1].role = .assistant(.thinking(startDate: startDate, endDate: .now))
+            chat[chat.endIndex - 1].content = .text("The user wants me to think it over.")
+            chat[chat.endIndex - 1].complete = true
+            try await Task.sleep(for: .seconds(1))
+            chat.append(.init(role: .assistant(.response), text: "**Assistant** Message Response!"))
         } else if message.localizedCaseInsensitiveContains("story") {
             let startDate = Date.now
             chat.append(.init(role: .assistant(.thinking(startDate: startDate, endDate: nil)), text: "", complete: false))
