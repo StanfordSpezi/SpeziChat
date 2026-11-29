@@ -255,6 +255,54 @@ class TestAppUITests: XCTestCase {
         XCTAssert(app.staticTexts["The Last Cartographer"].waitForExistence(timeout: 5))
     }
 
+    func testThinkingThoughts() throws {
+        let app = XCUIApplication()
+        let thoughts = "The user wants me to think it over."
+        let dismissButton = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Dismiss"])).firstMatch
+
+        XCTAssert(app.staticTexts["Assistant Message!"].waitForExistence(timeout: 2))
+
+        try app.textFields["Message Input Textfield"].enter(value: "Think about it", options: [.disableKeyboardDismiss])
+        XCTAssert(app.buttons["Send Message"].waitForExistence(timeout: 2))
+        app.buttons["Send Message"].tap()
+
+        // While thinking, the sheet shows a placeholder until the thoughts arrive.
+        let thinkingButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Thinking…")).firstMatch
+        XCTAssert(thinkingButton.waitForExistence(timeout: 6))
+        thinkingButton.tap()
+        XCTAssert(app.staticTexts["Still Thinking…"].waitForExistence(timeout: 2))
+        XCTAssert(app.staticTexts[thoughts].waitForExistence(timeout: 8))
+        XCTAssert(dismissButton.waitForExistence(timeout: 2))
+        dismissButton.tap()
+        XCTAssert(app.staticTexts[thoughts].waitForNonExistence(timeout: 2))
+
+        // Once complete, the thoughts can be opened again.
+        let thoughtButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Thought for")).firstMatch
+        XCTAssert(thoughtButton.waitForExistence(timeout: 2))
+        XCTAssert(thoughtButton.isEnabled)
+        thoughtButton.tap()
+        XCTAssert(app.staticTexts[thoughts].waitForExistence(timeout: 2))
+        XCTAssert(dismissButton.waitForExistence(timeout: 2))
+        dismissButton.tap()
+
+        XCTAssert(app.staticTexts["Assistant Message Response!"].waitForExistence(timeout: 5))
+    }
+
+    func testLegacyMessageInput() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--testMode", "--legacyMessageInput"]
+        app.launch()
+
+        XCTAssert(app.staticTexts["Assistant Message!"].waitForExistence(timeout: 2))
+
+        try app.textFields["Message Input Textfield"].enter(value: "User Message!", options: [.disableKeyboardDismiss])
+        XCTAssert(app.buttons["Send Message"].waitForExistence(timeout: 2))
+        app.buttons["Send Message"].tap()
+
+        XCTAssert(app.staticTexts["User Message!"].waitForExistence(timeout: 2))
+        XCTAssert(app.staticTexts["Assistant Message Response!"].waitForExistence(timeout: 10))
+    }
+
     func testFunctionCallAndResponse() throws {
         let app = XCUIApplication()
         

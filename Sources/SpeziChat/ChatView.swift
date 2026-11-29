@@ -6,7 +6,7 @@
 // SPDX-License-Identifier: MIT
 //
 
-private import SpeziFoundation
+@_spi(TestingSupport) private import SpeziFoundation
 public import SwiftUI
 
 
@@ -194,7 +194,9 @@ public struct ChatView: View {
             false
             #endif
         }()
-        if !isMacOS, #available(iOS 26, visionOS 26, *) {
+        // Lets the UI tests cover the input view used on macOS and older OS versions.
+        let forceLegacyInput = RuntimeConfig.testMode && ProcessInfo.processInfo.arguments.contains("--legacyMessageInput")
+        if !isMacOS, !forceLegacyInput, #available(iOS 26, visionOS 26, *) {
             MessageInputView($chat, placeholder: messagePlaceholder, isFocused: $inputTextFieldIsFocused, speechToText: speechToText)
                 .disabled(disableInput)
         } else {
