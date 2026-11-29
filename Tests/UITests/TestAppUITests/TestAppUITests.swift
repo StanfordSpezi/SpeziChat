@@ -167,6 +167,43 @@ class TestAppUITests: XCTestCase {
         XCTAssert(app.buttons["Speaker"].waitForExistence(timeout: 2))
     }
     
+    func testMessageContextMenu() throws {
+        #if os(macOS) || os(visionOS)
+        throw XCTSkip("Context menu interaction is only tested on iOS")
+        #endif
+
+        let app = XCUIApplication()
+
+        XCTAssert(app.staticTexts["Assistant Message!"].waitForExistence(timeout: 2))
+
+        // Context menu offers copy, select, and speak actions
+        app.staticTexts["Assistant Message!"].press(forDuration: 1)
+        XCTAssert(app.buttons["Copy"].waitForExistence(timeout: 2))
+        XCTAssert(app.buttons["Speak"].exists)
+        XCTAssert(app.buttons["Select Text"].exists)
+
+        // Select Text opens a sheet with the message content, which can be copied
+        app.buttons["Select Text"].tap()
+        XCTAssert(app.navigationBars["Select Text"].waitForExistence(timeout: 2))
+        XCTAssert(app.navigationBars["Select Text"].buttons["Cancel"].exists)
+        app.navigationBars["Select Text"].buttons["Copy"].tap()
+        XCTAssert(app.navigationBars["Select Text"].waitForNonExistence(timeout: 2))
+
+        // Copy action from the context menu dismisses the menu
+        app.staticTexts["Assistant Message!"].press(forDuration: 1)
+        XCTAssert(app.buttons["Copy"].waitForExistence(timeout: 2))
+        app.buttons["Copy"].tap()
+        XCTAssert(app.buttons["Copy"].waitForNonExistence(timeout: 2))
+
+        // Copied content can be pasted into the message input
+        let textField = app.textFields["Message Input Textfield"]
+        textField.tap()
+        textField.press(forDuration: 1)
+        XCTAssert(app.menuItems["Paste"].waitForExistence(timeout: 2))
+        app.menuItems["Paste"].tap()
+        XCTAssertEqual(textField.value as? String, "**Assistant** Message!")
+    }
+
     func testFunctionCallAndResponse() throws {
         let app = XCUIApplication()
         

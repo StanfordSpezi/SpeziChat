@@ -78,6 +78,7 @@ public struct MessageView: View {
                         StructuredText(markdown: chat.content)
                             .textual.structuredTextStyle(.gitHub)
                             .chatMessageStyle(alignment: chat.alignment)
+                            .messageActions(for: chat)
                     }
                 }
                 if chat.alignment == .leading {
