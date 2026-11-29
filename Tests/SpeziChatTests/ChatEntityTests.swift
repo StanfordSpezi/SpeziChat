@@ -11,6 +11,19 @@ import Foundation
 import Testing
 
 
+/// Uses the deprecated API from a deprecated context, which keeps the tests free of deprecation warnings.
+@available(*, deprecated)
+private enum LegacyAPI {
+    static let assistant: ChatEntity.Role = .assistant
+    static let assistantToolCall: ChatEntity.Role = .assistantToolCall
+    static let assistantToolResponse: ChatEntity.Role = .assistantToolResponse
+
+    static func entity(role: ChatEntity.Role, content: String) -> ChatEntity {
+        ChatEntity(role: role, content: content)
+    }
+}
+
+
 struct ChatEntityTests {
     @Test(arguments: [
         ChatEntity.Role.user,
@@ -52,5 +65,36 @@ struct ChatEntityTests {
         #expect(ChatEntity.Content.text("").isEmpty)
         #expect(ChatEntity.Content.text(" \n ").isEmpty)
         #expect(!ChatEntity.Content.text("Hi").isEmpty)
+    }
+
+    @Test
+    func text() {
+        #expect(ChatEntity.Content.text("**Hello** World").text == "**Hello** World")
+        #expect(ChatEntity.Content.text(" ").text == " ")
+        #expect(ChatEntity.Content.text("").text == nil)
+    }
+
+    @Test
+    func append() {
+        var content = ChatEntity.Content.text("")
+        content.append("**Hello**")
+        content.append(" World"[...])
+        #expect(content == .text("**Hello** World"))
+    }
+
+    @Test
+    @available(*, deprecated)
+    func deprecatedInitializerCreatesTextContent() {
+        let entity = LegacyAPI.entity(role: .user, content: "Hello")
+        #expect(entity.role == .user)
+        #expect(entity.content == .text("Hello"))
+    }
+
+    @Test
+    @available(*, deprecated)
+    func deprecatedRolesMapToAssistantKinds() {
+        #expect(LegacyAPI.assistant == .assistant(.response))
+        #expect(LegacyAPI.assistantToolCall == .assistant(.toolCall))
+        #expect(LegacyAPI.assistantToolResponse == .assistant(.toolResponse))
     }
 }

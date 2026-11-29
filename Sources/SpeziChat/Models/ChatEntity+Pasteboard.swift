@@ -11,15 +11,6 @@ private import SwiftUI
 
 
 extension ChatEntity.Content {
-    /// Whether the content contains no visible text.
-    var isEmpty: Bool {
-        switch self {
-        case .text(let text):
-            text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-    }
-
-
     /// The content with all inline Markdown formatting removed, e.g., for speech output.
     var plainText: String {
         switch self {
