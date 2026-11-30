@@ -19,7 +19,7 @@ public import Foundation
 ///
 /// ### Initializers
 /// - ``init(role:text:complete:id:date:)``
-/// - ``init(role:content:complete:id:date:)``
+/// - ``init(role:content:complete:id:date:)-(_,Content,_,_,_)``
 public struct ChatEntity: Hashable, Identifiable, Codable, Sendable {
     /// Indicates which ``ChatEntity/Role`` is associated with a ``ChatEntity``.
     public enum Role: Hashable, Sendable {

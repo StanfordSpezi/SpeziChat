@@ -60,6 +60,8 @@ These entries are mandatory for apps that utilize microphone and speech recognit
 The underlying data model of ``SpeziChat`` is a ``Chat``. It represents the content of a typical text-based chat between user and system(s). A ``Chat`` is nothing more than an ordered array of ``ChatEntity``s which contain the content of the individual messages.
 A ``ChatEntity`` consists of a ``ChatEntity/Role-swift.enum``, a timestamp, as well as its ``ChatEntity/Content-swift.enum``, e.g., text which can contain Markdown formatting. In addition, a flag indicates if the `ChatEntity` is complete and no further content will be added.
 
+Read a message's text with ``ChatEntity/Content-swift.enum/text-swift.property``, and add the next piece of a streamed response with ``ChatEntity/Content-swift.enum/append(_:)``.
+
 Assistant messages are further distinguished by their ``ChatEntity/Role-swift.enum/AssistantMessageKind``: regular responses, tool calls and tool responses, and thinking (reasoning) steps.
 
 > Tip: The ``ChatEntity`` is able to store Markdown-based content which in turn is rendered as styled text in the ``ChatView`` and ``MessagesView``.
